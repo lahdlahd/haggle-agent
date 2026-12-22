@@ -6,6 +6,15 @@ Built for the [DEV Sentry Agent Tracing Challenge](https://dev.to/challenges/sen
 
 > All prices are **game values chosen for this simulation**, not real Computer Village prices.
 
+## Try it in one minute (no API key)
+
+```bash
+git clone https://github.com/lahdlahd/haggle-agent && cd haggle-agent && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && python -m agent.v1_naive --model mock-player --no-save
+```
+This plays one game with a scripted stand-in, to show the market working. For real games, add your keys to `.env` (see Setup) and run `python -m agent.v2_fixed`.
+
+To repeat the full experiment: `python -m scripts.run_ablation --n 10 --first 1`
+
 ## How it works
 
 - **The market** (`market/`) is plain code with no AI in it. Three sellers with fixed personalities answer every move the same way each time, so runs can be compared fairly.
@@ -45,6 +54,8 @@ Each v2 fix has its own switch (`V2_FIXES=clear_errors,state_summary,...`), so y
 |---|---|---|---|---|
 | Bought everything | 0/10 | 0/10 | 5/10 | **10/10** |
 | Items bought | 1.4 | 1.1 | 3.3 | 4.0 |
+| Paid over fair price, on what it bought | 42.3% | 53.1% | 14.8% | 10.7% |
+| Offers above the asking price | 0 | 0 | 1.1 | 0 |
 | Tokens | 125,946 | 83,820 | 106,572 | 45,053 |
 | Cost | $0.0171 | $0.0181 | $0.0139 | $0.0096 |
 | Time | 68.3s | 126.7s | 46.9s | 66.1s |
@@ -79,7 +90,7 @@ Run these one at a time.
 
 Copy the zip from your Windows Downloads folder (put your Windows username in place of `YOUR_NAME`):
 ```bash
-cp /mnt/c/Users/YOUR_NAME/Downloads/haggle-agent-build6.zip ~/
+cp /mnt/c/Users/YOUR_NAME/Downloads/haggle-agent-build7.zip ~/
 ```
 
 ```bash
@@ -87,7 +98,7 @@ cd ~
 ```
 
 ```bash
-unzip haggle-agent-build6.zip
+unzip haggle-agent-build7.zip
 ```
 Expected: a list of `inflating: haggle-agent/...` lines.
 

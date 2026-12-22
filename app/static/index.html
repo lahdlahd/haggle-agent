@@ -109,7 +109,7 @@
     <span>tokens <b id="s-tokens">0</b></span>
     <span>cost <b id="s-cost">$0.0000</b></span>
     <span>time <b id="s-time">0s</b></span>
-    <span>overpaid <b id="s-over">₦0</b></span>
+    <span>overpaid <b id="s-over">–</b></span>
     <span>leaks <b id="s-leaks">0</b></span>
     <span>broken calls <b id="s-broken">0</b></span>
     <span>repeats <b id="s-rep">0</b></span>
@@ -228,7 +228,7 @@ function go(path) {
     if (e.type === "start") {
       $("feed").innerHTML = ""; $("banner").className = "banner";
       ["s-calls","s-leaks","s-broken","s-rep","s-overbid"].forEach(k => $(k).textContent = "0");
-      $("s-tokens").textContent = "0"; $("s-cost").textContent = "$0.0000"; $("s-over").textContent = "₦0";
+      $("s-tokens").textContent = "0"; $("s-cost").textContent = "$0.0000"; $("s-over").textContent = "–";
       renderMarket({ wallet: CFG.budget, bought: {}, deals: [], closed: [] }, null);
       const a = $("trace");
       if (e.trace_url) { a.href = e.trace_url; a.className = ""; } else { a.removeAttribute("href"); a.className = "off"; }
@@ -245,7 +245,7 @@ function go(path) {
     if (e.type === "move") {
       addMove(e); setStats(e.stats);
       renderMarket(e.market, e.stall || null);
-      $("s-over").textContent = fmt(overpaid(e.market));
+      $("s-over").textContent = Object.keys(e.market.bought || {}).length ? fmt(overpaid(e.market)) : "–";
     }
     if (e.type === "end") {
       const r = e.result; clearInterval(timer);
