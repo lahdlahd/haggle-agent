@@ -13,7 +13,7 @@ git clone https://github.com/lahdlahd/haggle-agent && cd haggle-agent && python3
 ```
 This plays one game with a scripted stand-in, to show the market working. For real games, add your keys to `.env` (see Setup) and run `python -m agent.v2_fixed`.
 
-To repeat the full experiment: `python -m scripts.run_ablation --n 10 --first 1`
+To repeat the full experiment: `python -m scripts.run_ablation --n 30 --first 1`
 
 ## How it works
 
@@ -48,20 +48,20 @@ The market was tuned with scripted buyers (`python -m scripts.tune_market`). A c
 
 Each v2 fix has its own switch (`V2_FIXES=clear_errors,state_summary,...`), so you can turn on only the fixes the v1 traces justify and measure each one alone.
 
-## Results (Claude Haiku 5.5, 10 games per setup, market build 5)
+## Results (Claude Haiku 5.5, 30 games per setup, market build 5)
 
 | Per game | v1 | v2, no bargaining advice | v2, advice only | v2, all fixes |
 |---|---|---|---|---|
-| Bought everything | 0/10 | 0/10 | 5/10 | **10/10** |
-| Items bought | 1.4 | 1.1 | 3.3 | 4.0 |
-| Paid over fair price, on what it bought | 42.3% | 53.1% | 14.8% | 10.7% |
-| Offers above the asking price | 0 | 0 | 1.1 | 0 |
-| Tokens | 125,946 | 83,820 | 106,572 | 45,053 |
-| Cost | $0.0171 | $0.0181 | $0.0139 | $0.0096 |
-| Time | 68.3s | 126.7s | 46.9s | 66.1s |
-| Broken tool calls | 7.3 | 0.4 | 0.9 | 0.1 |
-| Replies with no action | 6.7 | 2.5 | 3.1 | 0 |
-| Walk-aways | 0 | 0 | 1.5 | 2.0 |
+| Bought everything | 0/30 | 0/30 | 11/30 | **28/30** |
+| Items bought | 1.4 | 0.9 | 3.2 | 3.9 |
+| Paid over fair price, on what it bought | 44.4% | 46.3% | 16.4% | 10.4% |
+| Offers above the asking price | 0 | 0 | 1.2 | 0 |
+| Walk-aways | 0 | 0 | 1.3 | 2.0 |
+| Broken tool calls | 5.5 | 0.7 | 2.7 | 0.1 |
+| Replies with no action | 7.6 | 2.6 | 2.4 | 0 |
+| Tokens | 144,960 | 84,962 | 93,087 | 49,640 |
+| Cost | $0.0193 | $0.0180 | $0.0125 | $0.0105 |
+| Time | 70.3s | 125.1s | 46.1s | 71.8s |
 
 Rows for every game, with trace links, are in `results/runs.csv`. The `results/runs-old-*.csv` file holds earlier games played under a wrong budget-leak rule. It is kept for the record and is not used in the averages.
 
@@ -90,7 +90,7 @@ Run these one at a time.
 
 Copy the zip from your Windows Downloads folder (put your Windows username in place of `YOUR_NAME`):
 ```bash
-cp /mnt/c/Users/YOUR_NAME/Downloads/haggle-agent-build7.zip ~/
+cp /mnt/c/Users/YOUR_NAME/Downloads/haggle-agent-build8.zip ~/
 ```
 
 ```bash
@@ -98,7 +98,7 @@ cd ~
 ```
 
 ```bash
-unzip haggle-agent-build7.zip
+unzip haggle-agent-build8.zip
 ```
 Expected: a list of `inflating: haggle-agent/...` lines.
 
