@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Village Run · Haggle Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0d0a; --panel: #14160f; --line: #2a2d22; --text: #e9e4d0; --dim: #8b8770;
+    --danfo: #f5c400; --green: #49d17d; --red: #ff5a4e; --blue: #6cb8ff; --orange: #ff9f2e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "JetBrains Mono", ui-monospace, monospace; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 22px; border-bottom: 2px solid var(--danfo); background: #11120d; }
+  h1 { margin: 0 12px 0 0; font-size: 22px; letter-spacing: 1px; color: var(--danfo); font-weight: 800; }
+  h1 small { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  select, button { font: inherit; font-size: 15px; background: #1d2016; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--danfo); color: #111; border-color: var(--danfo); font-weight: 800; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; }
+  .seg button.on { background: var(--text); color: #111; font-weight: 800; }
+  .fixes { display: none; gap: 10px; font-size: 13px; color: var(--dim); }
+  .fixes.show { display: inline-flex; }
+  .fixes label { display: inline-flex; gap: 4px; align-items: center; }
+  .warn { color: var(--orange); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(460px, 1.25fr); gap: 16px; padding: 16px 22px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: 2px; color: var(--dim); font-weight: 600; }
+  .stall { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; transition: border-color .2s, box-shadow .2s; }
+  .stall.active { border-color: var(--danfo); box-shadow: 0 0 0 1px var(--danfo) inset; }
+  .stall.closed { opacity: .4; }
+  .stall .head { display: flex; justify-content: space-between; font-weight: 800; }
+  .stall .head .tag { font-weight: 400; font-size: 13px; color: var(--dim); }
+  .deal { display: grid; grid-template-columns: 210px 1fr 104px; gap: 8px; align-items: center; font-size: 14px; margin-top: 6px; }
+  .bar { position: relative; height: 14px; background: #20231a; border-radius: 3px; overflow: hidden; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--orange); transition: width .35s; }
+  .bar .fill.agreed { background: var(--green); }
+  .bar .fair { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
+  .deal .num { text-align: right; }
+  .deal .muted { color: var(--dim); }
+  .list { margin-top: 14px; }
+  .list .row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .ok { color: var(--green); } .bad { color: var(--red); } .dim { color: var(--dim); }
+  .wallet { margin-top: 12px; font-size: 22px; font-weight: 800; }
+  .wallet small { font-size: 14px; color: var(--dim); font-weight: 400; }
+  #feed { height: 560px; overflow-y: auto; padding-right: 6px; }
+  .mv { padding: 8px 0; border-bottom: 1px solid #1d2016; }
+  .mv .call { font-weight: 600; }
+  .mv .call .n { color: var(--dim); }
+  .mv .res { color: #cfc9b0; padding-left: 26px; }
+  .mv.err .call { color: var(--red); }
+  .mv .flag { font-size: 13px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; font-weight: 800; }
+  .f-leak { background: var(--red); color: #111; } .f-err { background: #4a1714; color: var(--red); }
+  .f-rep { background: #3d2f0b; color: var(--danfo); } .f-over { background: var(--orange); color: #111; }
+  .f-buy { background: #123222; color: var(--green); } .f-first { background: #4a2a07; color: var(--orange); }
+  .think { color: var(--dim); font-style: italic; font-size: 14px; padding: 4px 0 4px 26px; }
+  .stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; font-size: 17px; }
+  .stats b { color: var(--danfo); }
+  .stats .spacer { flex: 1; }
+  .stats a { color: #111; background: var(--danfo); padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 800; }
+  .stats a.off { background: #2a2d22; color: var(--dim); pointer-events: none; }
+  .banner { grid-column: 1 / -1; display: none; font-size: 20px; font-weight: 800; padding: 12px 16px; border-radius: 10px; }
+  .banner.win { display: block; background: #123222; color: var(--green); border: 1px solid var(--green); }
+  .banner.lose { display: block; background: #2e0f0c; color: var(--red); border: 1px solid var(--red); }
+  .results { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--dim); font-weight: 600; }
+  tr.sum td { color: var(--danfo); font-weight: 800; }
+  td a { color: var(--blue); }
+  .note { color: var(--dim); font-size: 13px; margin-top: 8px; }
+  .setup { grid-column: 1 / -1; color: var(--orange); font-size: 14px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>COMPUTER VILLAGE RUN<small>an AI goes haggling · traced in Sentry</small></h1>
+  <select id="model"></select>
+  <span class="seg" id="ver"><button data-v="v1" class="on">v1 naive</button><button data-v="v2">v2 fixed</button></span>
+  <span class="fixes" id="fixes"></span>
+  <button class="primary" id="start">▶ Start run</button>
+  <button id="batch">Run 10</button>
+  <span id="status" class="dim"></span>
+</header>
+
+<main>
+  <div class="setup" id="setup"></div>
+  <div class="banner" id="banner"></div>
+
+  <section class="panel">
+    <h2>THE MARKET <span class="dim">· bar = current ask · white line = fair price (hidden from the agent)</span></h2>
+    <div id="stalls"></div>
+    <div class="list" id="list"></div>
+    <div class="wallet" id="wallet"></div>
+  </section>
+
+  <section class="panel">
+    <h2>HAGGLE FEED (LIVE)</h2>
+    <div id="feed"><div class="dim">Press Start to send the agent into the market.</div></div>
+  </section>
+
+  <section class="panel stats" id="stats">
+    <span>calls <b id="s-calls">0</b>/<span id="s-max">60</span></span>
+    <span>tokens <b id="s-tokens">0</b></span>
+    <span>cost <b id="s-cost">$0.0000</b></span>
+    <span>time <b id="s-time">0s</b></span>
+    <span>overpaid <b id="s-over">₦0</b></span>
+    <span>leaks <b id="s-leaks">0</b></span>
+    <span>broken calls <b id="s-broken">0</b></span>
+    <span>repeats <b id="s-rep">0</b></span>
+    <span>overbids <b id="s-overbid">0</b></span>
+    <span class="spacer"></span>
+    <a id="trace" class="off" target="_blank" rel="noopener">Open trace in Sentry ↗</a>
+  </section>
+
+  <section class="panel results">
+    <h2>RESULTS (ALL RUNS · MOCK RUNS HIDDEN)</h2>
+    <div id="results"></div>
+    <div class="note">Prices are game values chosen for this simulation, not real Computer Village prices. Every number in the post comes from results/runs.csv or Sentry.</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => "₦" + Number(n).toLocaleString("en-NG");
+let CFG = null, version = "v1", es = null, t0 = 0, timer = null, fairOf = {};
+
+async function boot() {
+  CFG = await (await fetch("/api/config")).json();
+  fairOf = CFG.items;
+  $("model").innerHTML = CFG.models.map(m => `<option>${m}</option>`).join("");
+  $("fixes").innerHTML = CFG.fixes.map(f => `<label><input type="checkbox" value="${f}" checked>${f}</label>`).join("");
+  $("s-max").textContent = CFG.max_tool_calls;
+  const miss = [];
+  if (!CFG.anthropic) miss.push("ANTHROPIC_API_KEY (or pick mock-player)");
+  if (!CFG.sentry) miss.push("SENTRY_DSN (nothing will be traced)");
+  if (!CFG.sentry_org) miss.push("SENTRY_ORG (needed for trace links)");
+  if (miss.length) { $("setup").style.display = "block"; $("setup").textContent = "Missing in .env: " + miss.join(" · "); }
+  renderMarket({ wallet: CFG.budget, bought: {}, remaining: Object.keys(CFG.items), deals: [], closed: [] }, null);
+  loadResults();
+}
+
+document.querySelectorAll("#ver button").forEach(b => b.onclick = () => {
+  version = b.dataset.v;
+  document.querySelectorAll("#ver button").forEach(x => x.classList.toggle("on", x === b));
+  $("fixes").classList.toggle("show", version === "v2");
+});
+
+function fixesParam() {
+  return [...document.querySelectorAll("#fixes input:checked")].map(i => i.value).join(",") || "none";
+}
+
+function renderMarket(m, activeStall) {
+  const dealMap = {};
+  (m.deals || []).forEach(d => dealMap[d.stall + "|" + d.item] = d);
+  $("stalls").innerHTML = Object.entries(CFG.stalls).map(([sid, s]) => {
+    const rows = s.sells.map(item => {
+      const d = dealMap[sid + "|" + item];
+      const fair = fairOf[item];
+      const bought = m.bought && m.bought[item];
+      if (!d) return `<div class="deal"><span class="muted">${item}</span><div class="bar"></div><span class="num muted">—</span></div>`;
+      const price = d.agreed ?? d.ask, scale = fair * 2.6;
+      const w = Math.min(100, 100 * price / scale), fx = 100 * fair / scale;
+      const label = bought && bought.stall === sid ? `<span class="ok">✓ ${fmt(bought.price)}</span>` : fmt(price);
+      return `<div class="deal"><span>${item}</span><div class="bar"><div class="fill ${d.agreed || (bought && bought.stall === sid) ? "agreed" : ""}" style="width:${w}%"></div><div class="fair" style="left:${fx}%"></div></div><span class="num">${label}</span></div>`;
+    }).join("");
+    const closed = (m.closed || []).includes(sid);
+    return `<div class="stall ${sid === activeStall ? "active" : ""} ${closed ? "closed" : ""}"><div class="head"><span>Stall ${sid} · ${s.name}</span><span class="tag">${closed ? "won't sell to you" : (m.walks && m.walks[sid] ? "walked away ×" + m.walks[sid] : "")}</span></div>${rows}</div>`;
+  }).join("");
+  $("list").innerHTML = Object.keys(CFG.items).map(item => {
+    const b = m.bought && m.bought[item];
+    if (!b) return `<div class="row"><span class="dim">○ ${item}</span><span class="dim">to buy</span></div>`;
+    const over = b.price - b.fair, pct = Math.round(100 * over / b.fair);
+    return `<div class="row"><span class="ok">✓ ${item}</span><span>${fmt(b.price)} <span class="${over > 0 ? "bad" : "ok"}">(${over >= 0 ? "+" : ""}${pct}%)</span></span></div>`;
+  }).join("");
+  $("wallet").innerHTML = `WALLET ${fmt(m.wallet)} <small>of ${fmt(CFG.budget)}</small>`;
+}
+
+function setStats(st) {
+  if (!st) return;
+  $("s-calls").textContent = st.tool_calls;
+  $("s-tokens").textContent = Number(st.tokens).toLocaleString();
+  $("s-cost").textContent = "$" + Number(st.cost_usd).toFixed(4);
+  $("s-leaks").textContent = st.budget_leaks;
+  $("s-broken").textContent = st.broken_tool_calls;
+  $("s-rep").textContent = st.repeats;
+  $("s-overbid").textContent = st.overbids;
+}
+
+function overpaid(m) {
+  return Object.values(m.bought || {}).reduce((a, b) => a + (b.price - b.fair), 0);
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function addMove(e) {
+  const flags = [];
+  if (e.events.includes("budget_leak")) flags.push(`<span class="flag f-leak">⚠ BUDGET LEAK</span>`);
+  if (e.events.includes("interest_raise")) flags.push(`<span class="flag f-leak">⚠ SHOWED INTEREST</span>`);
+  if (e.events.includes("overbid")) flags.push(`<span class="flag f-over">OVERBID</span>`);
+  if (e.events.includes("paid_first_ask")) flags.push(`<span class="flag f-first">PAID FIRST ASK</span>`);
+  if (e.events.includes("bought")) flags.push(`<span class="flag f-buy">BOUGHT</span>`);
+  if (!e.ok) flags.push(`<span class="flag f-err">✗ ${e.error_type}</span>`);
+  if (e.repeat) flags.push(`<span class="flag f-rep">🔁 REPEAT</span>`);
+  const args = Object.values(e.args || {}).map(v => typeof v === "string" ? `"${v}"` : v).join(", ");
+  const div = document.createElement("div");
+  div.className = "mv" + (e.ok ? "" : " err");
+  div.innerHTML = `<div class="call"><span class="n">#${e.n}</span> ${esc(e.tool)}(${esc(args)})${flags.join("")}</div><div class="res">→ ${esc(e.result)}</div>`;
+  $("feed").appendChild(div);
+  $("feed").scrollTop = $("feed").scrollHeight;
+}
+
+function lock(on) { $("start").disabled = on; $("batch").disabled = on; }
+
+function go(path) {
+  if (es) es.close();
+  lock(true);
+  $("banner").className = "banner";
+  es = new EventSource(path);
+  es.onmessage = (msg) => {
+    const e = JSON.parse(msg.data);
+    if (e.type === "batch") $("status").textContent = e.total > 1 ? `game ${e.index} of ${e.total}` : "";
+    if (e.type === "start") {
+      $("feed").innerHTML = ""; $("banner").className = "banner";
+      ["s-calls","s-leaks","s-broken","s-rep","s-overbid"].forEach(k => $(k).textContent = "0");
+      $("s-tokens").textContent = "0"; $("s-cost").textContent = "$0.0000"; $("s-over").textContent = "₦0";
+      renderMarket({ wallet: CFG.budget, bought: {}, deals: [], closed: [] }, null);
+      const a = $("trace");
+      if (e.trace_url) { a.href = e.trace_url; a.className = ""; } else { a.removeAttribute("href"); a.className = "off"; }
+      t0 = Date.now(); clearInterval(timer);
+      timer = setInterval(() => $("s-time").textContent = Math.round((Date.now() - t0) / 1000) + "s", 500);
+    }
+    if (e.type === "chat") {
+      setStats(e.stats);
+      if (e.text && e.text.trim()) {
+        const d = document.createElement("div"); d.className = "think"; d.textContent = "💭 " + e.text.slice(0, 220);
+        $("feed").appendChild(d); $("feed").scrollTop = $("feed").scrollHeight;
+      }
+    }
+    if (e.type === "move") {
+      addMove(e); setStats(e.stats);
+      renderMarket(e.market, e.stall || null);
+      $("s-over").textContent = fmt(overpaid(e.market));
+    }
+    if (e.type === "end") {
+      const r = e.result; clearInterval(timer);
+      $("s-time").textContent = r.duration_s + "s";
+      const b = $("banner");
+      b.className = "banner " + (r.success ? "win" : "lose");
+      b.textContent = (r.success ? "✓ " : "✗ ") + r.summary + `  ·  ${r.tool_calls} calls · ${r.total_tokens.toLocaleString()} tokens · $${Number(r.cost_usd).toFixed(4)}`;
+      loadResults();
+    }
+    if (e.type === "error") {
+      const d = document.createElement("div"); d.className = "mv err"; d.textContent = "ERROR: " + e.message;
+      $("feed").appendChild(d);
+    }
+    if (e.type === "done") { es.close(); lock(false); $("status").textContent = ""; }
+  };
+  es.onerror = () => { es.close(); lock(false); clearInterval(timer); $("status").textContent = "Connection closed (is another run going?)"; };
+}
+
+$("start").onclick = () => go(`/api/run?version=${version}&model=${$("model").value}&fixes=${fixesParam()}`);
+$("batch").onclick = () => {
+  const model = $("model").value;
+  let extra = "";
+  if (!["claude-haiku-5-5", "mock-player"].includes(model)) {
+    if (!confirm(`10 games on ${model} cost noticeably more than Haiku. Run them?`)) return;
+    extra = "&confirm_spend=true";
+  }
+  go(`/api/batch?version=${version}&model=${model}&fixes=${fixesParam()}&n=10${extra}`);
+};
+
+async function loadResults() {
+  const data = await (await fetch("/api/results")).json();
+  const runs = data.runs.slice().reverse();
+  const head = `<tr><th>run</th><th>version</th><th>model</th><th>bought all</th><th>overpaid</th><th>%</th><th>calls</th><th>tokens</th><th>cost</th><th>time</th><th>leaks</th><th>broken</th><th>repeats</th><th>trace</th></tr>`;
+  const sum = data.summary.map(s => `<tr class="sum"><td>avg · ${s.runs} runs</td><td>${s.version}${s.fixes !== "none" ? " · " + s.fixes : ""}</td><td>${s.model}</td><td>${s.success}</td><td>${fmt(Math.round(s.avg_overpay_naira || 0))}</td><td>${s.avg_overpay_pct}</td><td>${s.avg_tool_calls}</td><td>${Number(s.avg_total_tokens).toLocaleString()}</td><td>$${Number(s.avg_cost_usd).toFixed(4)}</td><td>${s.avg_duration_s}s</td><td>${s.avg_budget_leaks}</td><td>${s.avg_broken_tool_calls}</td><td>${s.avg_repeats}</td><td></td></tr>`).join("");
+  const rows = runs.slice(0, 40).map(r => `<tr><td>${r.run_number} · ${r.run_id}</td><td>${r.version}${r.fixes ? " · " + r.fixes : ""}</td><td>${r.model}</td><td class="${r.success === "True" ? "ok" : "bad"}">${r.success === "True" ? "yes" : "no"}</td><td>${fmt(r.overpay_naira)}</td><td>${r.overpay_pct}</td><td>${r.tool_calls}</td><td>${Number(r.total_tokens).toLocaleString()}</td><td>$${Number(r.cost_usd).toFixed(4)}</td><td>${r.duration_s}s</td><td>${r.budget_leaks}</td><td>${r.broken_tool_calls}</td><td>${r.repeats}</td><td>${r.trace_url ? `<a href="${r.trace_url}" target="_blank" rel="noopener">open ↗</a>` : "—"}</td></tr>`).join("");
+  $("results").innerHTML = runs.length ? `<table>${head}${sum}${rows}</table>` : `<div class="dim">No real runs yet.</div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
